@@ -1,0 +1,63 @@
+# Core FastAPI and web framework
+fastapi>=0.115.0,<0.116.0
+uvicorn[standard]>=0.32.0,<0.33.0
+gunicorn>=23.0.0,<24.0.0
+python-dotenv>=1.0.0,<2.0.0
+
+# Database and ORM
+sqlalchemy>=2.0.0,<3.0.0
+alembic>=1.14.0,<2.0.0
+asyncpg>=0.28.0,<1.0.0
+
+# Async task processing
+celery>=5.4.0,<6.0.0
+redis>=5.2.0,<6.0.0
+
+# AI and ML 
+# Core AI and agents (without ag-ui extra to avoid starlette conflict)
+pydantic-ai-slim[anthropic,openai,evals]>=0.4.7,<0.5.0
+openai>=1.74.0,<2.0.0
+anthropic>=0.34.0,<1.0.0
+
+# LangChain for hybrid agent support
+langchain>=0.1.0,<0.2.0
+langchain-core>=0.1.0,<0.2.0
+langchain-community>=0.0.10,<0.1.0
+langchain-openai>=0.0.5,<0.1.0
+langchain-anthropic>=0.1.0,<0.2.0
+
+# Knowledge Graph (optional)
+neo4j>=5.27.0,<6.0.0
+
+# Tree-sitter for code parsing
+tree-sitter==0.20.0
+tree-sitter-languages==1.9.1
+
+# Data processing and validation
+pydantic[email]>=2.10.0,<3.0.0
+pydantic-settings>=2.5.0,<3.0.0
+
+# HTTP and networking
+requests>=2.32.0,<3.0.0
+aiofiles>=24.1.0,<25.0.0
+python-multipart>=0.0.7,<1.0.0
+
+# Logging and monitoring
+structlog>=23.2.0,<24.0.0
+
+# Testing
+pytest>=8.0.0,<9.0.0
+pytest-asyncio>=0.23.0,<1.0.0
+
+# GitHub Integration
+PyGithub>=2.5.0,<3.0.0
+
+# Security (for auth)
+python-jose[cryptography]>=3.3.0,<4.0.0
+passlib[bcrypt]>=1.7.4,<2.0.0
+
+# Development tools (optional)
+black>=24.10.0,<25.0.0
+ruff>=0.8.0,<1.0.0
+psycopg2-binary>=2.9.0,<3.0.0  # For PostgreSQL support
+flower==1.0.0

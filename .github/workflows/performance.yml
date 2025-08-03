@@ -1,0 +1,177 @@
+name: Performance Testing
+
+on:
+  schedule:
+    - cron: '0 3 * * 1'  # Weekly on Monday at 3 AM
+  workflow_dispatch:
+    inputs:
+      duration:
+        description: 'Test duration in minutes'
+        required: false
+        default: '5'
+      users:
+        description: 'Number of concurrent users'
+        required: false
+        default: '50'
+
+jobs:
+  load-testing:
+    name: Load Testing
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install locust requests
+
+      - name: Start application
+        run: |
+          docker-compose up -d
+          sleep 120  # Wait for all services to be ready
+
+      - name: Wait for health check
+        run: |
+          timeout 300 bash -c 'until curl -f http://localhost:8000/health; do sleep 5; done'
+
+      - name: Run load tests
+        env:
+          DURATION: ${{ github.event.inputs.duration || '5' }}
+          USERS: ${{ github.event.inputs.users || '50' }}
+        run: |
+          cd tests/performance
+          locust -f locustfile.py \
+            --host=http://localhost:8000 \
+            --users=$USERS \
+            --spawn-rate=10 \
+            --run-time=${DURATION}m \
+            --html=load-test-report.html \
+            --csv=load-test-results \
+            --headless
+
+      - name: Generate performance summary
+        run: |
+          echo "## Performance Test Results" > performance-summary.md
+          echo "" >> performance-summary.md
+          echo "- **Duration**: ${{ github.event.inputs.duration || '5' }} minutes" >> performance-summary.md
+          echo "- **Users**: ${{ github.event.inputs.users || '50' }}" >> performance-summary.md
+          echo "- **Date**: $(date)" >> performance-summary.md
+          echo "" >> performance-summary.md
+          
+          if [ -f tests/performance/load-test-results_stats.csv ]; then
+            echo "### Response Times" >> performance-summary.md
+            echo "\`\`\`" >> performance-summary.md
+            cat tests/performance/load-test-results_stats.csv >> performance-summary.md
+            echo "\`\`\`" >> performance-summary.md
+          fi
+
+      - name: Upload performance reports
+        uses: actions/upload-artifact@v3
+        with:
+          name: performance-reports
+          path: |
+            tests/performance/load-test-report.html
+            tests/performance/load-test-results*.csv
+            performance-summary.md
+
+      - name: Comment performance results
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/github-script@v6
+        with:
+          script: |
+            const fs = require('fs');
+            const summary = fs.readFileSync('performance-summary.md', 'utf8');
+            
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: summary
+            });
+
+      - name: Cleanup
+        if: always()
+        run: |
+          docker-compose down -v
+
+  stress-testing:
+    name: Stress Testing
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install locust requests
+
+      - name: Start application
+        run: |
+          docker-compose up -d
+          sleep 120
+
+      - name: Run stress tests
+        run: |
+          cd tests/performance
+          locust -f stress_test.py \
+            --host=http://localhost:8000 \
+            --users=200 \
+            --spawn-rate=20 \
+            --run-time=10m \
+            --html=stress-test-report.html \
+            --csv=stress-test-results \
+            --headless
+
+      - name: Upload stress test reports
+        uses: actions/upload-artifact@v3
+        with:
+          name: stress-test-reports
+          path: |
+            tests/performance/stress-test-report.html
+            tests/performance/stress-test-results*.csv
+
+      - name: Cleanup
+        if: always()
+        run: |
+          docker-compose down -v
+
+  benchmark:
+    name: Benchmark Testing
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install pytest-benchmark
+
+      - name: Run benchmark tests
+        run: |
+          pytest tests/benchmark/ --benchmark-json=benchmark-results.json
+
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v3
+        with:
+          name: benchmark-results
+          path: benchmark-results.json
